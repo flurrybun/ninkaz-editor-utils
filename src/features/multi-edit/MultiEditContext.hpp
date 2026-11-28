@@ -10,6 +10,10 @@ struct PropertyBounds {
 
     PropertyBounds(float min, float max) : min(min), max(max) {}
 
+    float clamp(float value) {
+        return std::clamp(value, min, max);
+    }
+
     static PropertyBounds toInf(float min) {
         return PropertyBounds(min, std::numeric_limits<float>::max());
     }
@@ -144,6 +148,7 @@ public:
     void addButton(CCMenuItem* button, int property);
     void addInputBG(CCScale9Sprite* bg, int property);
     void addExtraNode(CCNode* node, int property);
+    void addNodes(std::span<CCNode*> nodes, int property);
 
     void reassignProperty(IDNameInput* input, int newProperty);
 

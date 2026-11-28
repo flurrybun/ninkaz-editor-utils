@@ -75,8 +75,8 @@ class $modify(MESetupTriggerPopup, SetupTriggerPopup) {
             if ((property == -1 || property == -2) && object->m_objectID == 1268) {
                 // special logic to handle spawn order multi-edit
 
-                if (property == -1) oldRemapIDs.insert({object, newValue});
-                if (property == -2) newRemapIDs.insert({object, newValue});
+                if (property == -1) oldRemapIDs[object] = newValue;
+                if (property == -2) newRemapIDs[object] = newValue;
             }
 
             // these properties aren't supported by SetupTriggerPopup::updateValue
@@ -315,7 +315,7 @@ class $modify(MESetupTriggerPopup, SetupTriggerPopup) {
                 case 455:
                 case 173:
                 case 530:
-                    return PropertyBounds(0, 999);
+                    return PropertyBounds(1, 999);
                 case 51:
                 case 71:
                 case 516:
@@ -329,7 +329,7 @@ class $modify(MESetupTriggerPopup, SetupTriggerPopup) {
                 case 204:
                 case 205:
                 case 206:
-                    return PropertyBounds(0, 9999);
+                    return PropertyBounds(1, 9999);
                 // i am undoubtedly missing some here but it shouldn't matter too much
                 case 10:
                 case 85:

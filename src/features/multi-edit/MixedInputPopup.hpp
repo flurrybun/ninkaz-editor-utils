@@ -21,7 +21,6 @@ protected:
     MultiEditContext* m_context;
     int m_property;
     int m_decimalPlaces;
-    PropertyBounds m_propertyBounds = {0, 0};
 
     Ref<Calculation> m_calculation;
 

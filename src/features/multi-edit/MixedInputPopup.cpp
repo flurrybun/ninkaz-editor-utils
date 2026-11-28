@@ -33,11 +33,12 @@ bool MixedInputPopup::init(MultiEditContext* context, int property) {
     std::ranges::sort(std::views::zip(initialValues, objects));
 
     m_decimalPlaces = context->getPropertyDecimalPlaces(property);
-    m_propertyBounds = context->getPropertyBounds(property);
+    auto bounds = context->getPropertyBounds(property);
 
     m_calculation = Calculation::create();
+    m_calculation->m_initial = bounds.clamp(0.f);
     m_calculation->m_decimalPlaces = m_decimalPlaces;
-    m_calculation->setValueBounds(m_propertyBounds.min, m_propertyBounds.max);
+    m_calculation->setValueBounds(bounds.min, bounds.max);
 
     std::unordered_map<GameObject*, float> initialValuesMap;
     initialValuesMap.reserve(objects.size());
@@ -56,7 +57,7 @@ bool MixedInputPopup::init(MultiEditContext* context, int property) {
         std::equal(initialValues.begin() + 1, initialValues.end(), initialValues.begin())
     ) {
         m_calculation->m_direction = Direction::Right;
-        m_calculation->m_initial = initialValues[0];
+        m_calculation->m_initial = bounds.clamp(initialValues[0]);
         m_calculation->m_modifier = 1.0;
     }
 

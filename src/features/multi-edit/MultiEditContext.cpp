@@ -303,6 +303,22 @@ void MultiEditContext::addExtraNode(CCNode* node, int property) {
     m_extraNodes[property].push_back(node);
 }
 
+void MultiEditContext::addNodes(std::span<CCNode*> nodes, int property) {
+    for (auto node : nodes) {
+        if (auto input = typeinfo_cast<CCTextInputNode*>(node)) {
+            addInput(input, property);
+        } else if (auto slider = typeinfo_cast<Slider*>(node)) {
+            addSlider(slider, property);
+        } else if (auto bg = typeinfo_cast<CCScale9Sprite*>(node)) {
+            addInputBG(bg, property);
+        } else if (auto button = typeinfo_cast<CCMenuItem*>(node)) {
+            addButton(button, property);
+        } else {
+            addExtraNode(button, property);
+        }
+    }
+}
+
 CCTextInputNode* MultiEditContext::getInput(int property) {
     if (m_inputs.find(property) == m_inputs.end()) return nullptr;
     return m_inputs[property];
@@ -466,7 +482,7 @@ bool MultiEditContext::isTriggerPopup(SetupTriggerPopup* popup) {
 
 void MultiEditContext::closeInput(CCTextInputNode* input) {
     // taken from SetupTriggerPopup::closeInputNodes
-    input->m_delegate = nullptr;
+    // input->m_delegate = nullptr;
     input->onClickTrackNode(false);
 }
 
