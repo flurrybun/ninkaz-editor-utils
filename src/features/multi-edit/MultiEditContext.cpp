@@ -1,6 +1,7 @@
 #include "MultiEditContext.hpp"
 #include "MixedInputPopup.hpp"
 #include "../../misc/StringUtils.hpp"
+#include <ranges>
 
 void MultiEditContext::registerSelf(FLAlertLayer* self) {
     registerSelf(self, self);
@@ -141,6 +142,7 @@ void MultiEditContext::makeMixed(int property) {
 
     toggleSlider(property, false);
     toggleButtons(property, false);
+    updateInputOutline(property, false);
 }
 
 void MultiEditContext::removeMixed(int property, float newValue) {
@@ -155,6 +157,7 @@ void MultiEditContext::removeMixed(int property, float newValue) {
 
     toggleSlider(property, true);
     toggleButtons(property, true);
+    updateInputOutline(property, false);
 
     int decimalPlaces = getPropertyDecimalPlaces(property);
     setInputValue(input, newValue, decimalPlaces);
@@ -162,33 +165,11 @@ void MultiEditContext::removeMixed(int property, float newValue) {
 
 void MultiEditContext::onToggleMixed(bool enabled) {
     m_isMixedEnabled = enabled;
-    GLubyte opacity = m_isMixedEnabled ? 140 : 70;
-
-    const int ACTION_TAG = 1234;
-
     closeAllInputs();
 
-    for (auto const& [property, bg] : m_inputBGs) {
-        if (!bg) continue;
-        bg->stopActionByTag(ACTION_TAG);
-        bg->setOpacity(opacity);
-
-        CCAction* action;
-
-        if (enabled) {
-            action = CCRepeatForever::create(
-                CCSequence::create(
-                    CCFadeTo::create(0.8, 80),
-                    CCFadeTo::create(0.8, 120),
-                    nullptr
-                )
-            );
-        } else {
-            action = CCFadeTo::create(0.8, 100);
-        }
-
-        action->setTag(ACTION_TAG);
-        bg->runAction(action);
+    for (auto property : m_inputBGs | std::views::keys) {
+        if (!enabled && isMixed(property)) continue;
+        updateInputOutline(property, true);
     }
 }
 
@@ -295,6 +276,8 @@ void MultiEditContext::addInputBG(CCScale9Sprite* bg, int property) {
     if (!bg) return;
     bg->setUserObject("property"_spr, CCInteger::create(property));
     m_inputBGs[property] = bg;
+
+    this->addInputOutline(bg);
 }
 
 void MultiEditContext::addExtraNode(CCNode* node, int property) {
@@ -393,10 +376,64 @@ void MultiEditContext::reassignNode(CCNode* node, int newProperty) {
     }
 }
 
+void MultiEditContext::addInputOutline(CCScale9Sprite* bg) {
+    constexpr float SCALE_FACTOR = 0.55f;
+
+    auto outline = NineSlice::create("GJ_square07.png");
+    outline->setColor({ 255, 255, 200 });
+    outline->setOpacity(0);
+    outline->setScale(SCALE_FACTOR);
+    outline->setContentSize(bg->getContentSize() / SCALE_FACTOR);
+    outline->setAnchorPoint({ 0.f, 0.f });
+    outline->setID("outline"_spr);
+    bg->addChild(outline);
+}
+
+void MultiEditContext::updateInputOutline(int property, bool animate) {
+    CCScale9Sprite* bg = getInputBG(property);
+    if (!bg) return;
+
+    auto outline = static_cast<NineSlice*>(bg->getChildByID("outline"_spr));
+    if (!outline) return;
+
+    bool isPropertyMixed = isMixed(property);
+    bool visible = m_isMixedEnabled || isPropertyMixed;
+
+    constexpr int ACTION_TAG = hash("thank you for using my mod <3");
+    constexpr float FADE_DURATION = 0.1f;
+    constexpr float PULSE_OUT_DURATION = 0.4f;
+
+    outline->stopActionByTag(ACTION_TAG);
+
+    if (auto input = getInput(property)) {
+        // layer bg above disabled buttons
+        bg->setZOrder(isPropertyMixed ? input->getZOrder() - 1 : -1);
+    }
+
+    if (!animate) {
+        outline->setOpacity(visible ? 150 : 0);
+        return;
+    }
+
+    if (visible) {
+        auto fade = CCSequence::create(
+            CCFadeTo::create(FADE_DURATION, 255),
+            CCEaseInOut::create(CCFadeTo::create(PULSE_OUT_DURATION, 150), 2.f),
+            nullptr
+        );
+        fade->setTag(ACTION_TAG);
+        outline->runAction(fade);
+    } else {
+        auto fade = CCFadeTo::create(FADE_DURATION, 0);
+        fade->setTag(ACTION_TAG);
+        outline->runAction(fade);
+    }
+}
+
 void MultiEditContext::depressInput(CCTextInputNode* input, CCScale9Sprite* bg, bool isPressed) {
     constexpr int ACTION_TAG = hash("ninkaz loves you <3");
-    constexpr float SCALE_FACTOR = 1.26f;
-    const float DURATION = isPressed ? 0.3f : 0.4f;
+    constexpr float SCALE_FACTOR = 1.15f;
+    const float DURATION = isPressed ? 0.6f : 0.8f;
     
     auto label = input->m_textLabel;
     bool wasAnimating = label->getActionByTag(ACTION_TAG);
@@ -410,12 +447,12 @@ void MultiEditContext::depressInput(CCTextInputNode* input, CCScale9Sprite* bg, 
     }
 
     float scale = isPressed ? m_pressedLabelScale * SCALE_FACTOR : m_pressedLabelScale;
-    auto action = CCEaseBounceOut::create(CCScaleTo::create(DURATION, scale));
+    auto action = CCEaseElasticOut::create(CCScaleTo::create(DURATION, scale), 0.5f);
     action->setTag(ACTION_TAG);
     label->runAction(action);
 
     scale = isPressed ? m_pressedBGScale * SCALE_FACTOR : m_pressedBGScale;
-    action = CCEaseBounceOut::create(CCScaleTo::create(DURATION, scale));
+    action = CCEaseElasticOut::create(CCScaleTo::create(DURATION, scale), 0.5f);
     action->setTag(ACTION_TAG);
     bg->runAction(action);
 }

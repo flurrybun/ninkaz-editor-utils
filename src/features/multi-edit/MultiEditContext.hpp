@@ -82,6 +82,8 @@ protected:
     void toggleSlider(int property, bool isEnabled);
     void toggleButtons(int property, bool isEnabled);
     void reassignNode(CCNode* node, int newProperty);
+    void addInputOutline(CCScale9Sprite* bg);
+    void updateInputOutline(int property, bool animate);
     void depressInput(CCTextInputNode* input, CCScale9Sprite* bg, bool isPressed);
     void closeAllInputs();
 
