@@ -127,17 +127,14 @@ void MultiEditContext::updateMixedUI(int property, std::optional<float> value) {
 }
 
 void MultiEditContext::makeMixed(int property) {
-    if (m_mixedProperties.contains(property)) return;
-
     CCTextInputNode* input = getInput(property);
     if (!input) return;
 
     m_mixedProperties.insert(property);
-
     input->setTouchEnabled(false);
 
-    // do this to prevent any text change callbacks from firing
-    input->m_textLabel->setString("Mixed");
+    // setString calls the textChanged delegate
+    input->updateLabel("Mixed");
     input->m_textLabel->setColor(input->m_textColor);
 
     toggleSlider(property, false);
@@ -152,7 +149,6 @@ void MultiEditContext::removeMixed(int property, float newValue) {
     if (!input) return;
 
     m_mixedProperties.erase(property);
-
     input->setTouchEnabled(true);
 
     toggleSlider(property, true);
