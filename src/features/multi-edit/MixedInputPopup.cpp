@@ -12,7 +12,7 @@ using namespace geode::prelude;
 namespace me {
 
 bool MixedInputPopup::init(MultiEditContext* context, int property) {
-    if (!Popup::init(380.f, 280.f)) return false;
+    if (!Popup::init(380.f, 295.f)) return false;
 
     const float CONTROL_WIDTH = m_size.width - 50.f;
     const float PREVIEW_WIDTH = m_size.width - 30.f;
@@ -53,7 +53,7 @@ bool MixedInputPopup::init(MultiEditContext* context, int property) {
     // rather than simply selecting a mixed input. so they most likely want to do direction
 
     if (
-        !initialValues.empty() &&
+        initialValues.size() > 1 &&
         std::equal(initialValues.begin() + 1, initialValues.end(), initialValues.begin())
     ) {
         m_calculation->m_direction = Direction::Right;
@@ -108,18 +108,19 @@ bool MixedInputPopup::init(MultiEditContext* context, int property) {
     topInfoRow->updateLayout();
 
     auto previewFrame = CCLayerColor::create({ 191, 114, 62, 255 });
-    previewFrame->setContentSize({ PREVIEW_WIDTH, 120.f });
+    previewFrame->setContentSize({ PREVIEW_WIDTH, 140.f });
 
     auto previewBorder = ListBorders::create();
     previewBorder->setZOrder(1);
 
     auto previewNode = CCNode::create();
     previewNode->setAnchorPoint({ 0.5f, 0.5f });
-    previewNode->setContentHeight(110.f);
+    previewNode->setContentHeight(130.f);
     previewNode->setLayout(
         SimpleColumnLayout::create()
-            ->setGap(5.f)
+            ->setGap(3.f)
             ->setMainAxisAlignment(MainAxisAlignment::Between)
+            ->setCrossAxisAlignment(CrossAxisAlignment::Center)
             ->setCrossAxisScaling(AxisScaling::Fit)
     );
     m_previewFrame = previewNode;
@@ -402,6 +403,12 @@ bool MixedInputPopup::init(MultiEditContext* context, int property) {
     mainColumn->updateLayout();
     m_mainLayer->addChildAtPosition(mainColumn, Anchor::Center);
 
+    // the calculation may have seeded a direction (uniform selection); make the
+    // toggle groups reflect it so the visuals agree and single clicks work
+    m_directionGroup->select(m_calculation->m_direction, false);
+    m_operationGroup->setEnabled(Operation::Set, m_calculation->m_direction == Direction::None);
+    m_operationGroup->setEnabled(Operation::Cycle, m_calculation->m_direction != Direction::None);
+
     this->updateInputVisibility();
 
     m_calculation->setObjects(objects);
@@ -421,6 +428,12 @@ void MixedInputPopup::createCalculationPreview(const std::vector<Calculation::Un
 
     auto unitGroups = m_calculation->makeUnitGroups(units);
 
+    constexpr float TOGGLE_GROUP_GAP = 2.f;
+    constexpr float BOTTOM_ROW_HEIGHT = 20.f;
+    constexpr float PREVIEW_FRAME_WIDTH = 340.f;
+    constexpr float TOGGLE_BUTTON_SCALE = 0.8f;
+    constexpr float MORE_LABEL_HEIGHT = 5.f;
+
     if (unitGroups.empty()) {
         auto emptyLabel = Label::create("Nothing to preview", "chatFont.fnt");
         emptyLabel->setScale(0.5f);
@@ -430,12 +443,42 @@ void MixedInputPopup::createCalculationPreview(const std::vector<Calculation::Un
         return;
     }
 
-    bool hasExcess = unitGroups.size() > 10;
-    if (hasExcess) unitGroups.erase(unitGroups.begin() + 5, unitGroups.end() - 5);
+    // std::unordered_set<int> objectIDs;
 
-    auto bottomRow = NineSlice::create("square02_small.png");
-    bottomRow->setOpacity(50);
-    bottomRow->setContentSize({ 340, 20 });
+    // for (const auto& unitGroup : unitGroups) {
+    //     for (GameObject* object : unitGroup.objects) {
+    //         objectIDs.insert(object->m_objectID);
+    //     }
+    // }
+    // bool vertical = objectIDs.size() == 1;
+    bool vertical = true;
+
+    size_t totalGroups = unitGroups.size();
+    size_t visibleGroups = vertical ? 8 : 10;
+    int shownGroups = std::min(totalGroups, visibleGroups);
+    bool hasExcess = shownGroups < totalGroups;
+
+    if (hasExcess) {
+        int half = shownGroups / 2;
+        unitGroups.erase(unitGroups.begin() + half, unitGroups.end() - half);
+    }
+
+    float availableHeight = m_previewFrame->getContentHeight() - TOGGLE_GROUP_GAP - BOTTOM_ROW_HEIGHT;
+    if (hasExcess) availableHeight -= MORE_LABEL_HEIGHT + TOGGLE_GROUP_GAP * 2;
+
+    float toggleGroupWidth = vertical ? PREVIEW_FRAME_WIDTH : 320.f;
+    // int buttonsPerRow = shownGroups > 4 ? 2 : 1;
+    int buttonsPerRow = 2;
+    int buttonsPerColumn = vertical ?
+        std::clamp((shownGroups + buttonsPerRow - 1) / buttonsPerRow, 3, 4)
+        : 2;
+
+    float buttonWidth = (toggleGroupWidth - (buttonsPerRow - 1) * TOGGLE_GROUP_GAP) / buttonsPerRow;
+    float buttonHeight = (availableHeight - (buttonsPerColumn - 1) * TOGGLE_GROUP_GAP) / buttonsPerColumn;
+
+    auto bottomRow = NineSlice::create("square02b_small.png");
+    bottomRow->setColor({ 161, 88, 44 });
+    bottomRow->setContentSize({ PREVIEW_FRAME_WIDTH, BOTTOM_ROW_HEIGHT });
     bottomRow->setLayout(
         SimpleRowLayout::create()
             ->setMainAxisAlignment(MainAxisAlignment::Between)
@@ -451,94 +494,237 @@ void MixedInputPopup::createCalculationPreview(const std::vector<Calculation::Un
     bottomRow->addChild(m_selectedObjectRow);
     bottomRow->updateLayout();
 
-    auto makeBase = [](bool active) -> CCNode* {
+    auto makeBase = [buttonWidth, buttonHeight](bool active) -> CCNode* {
         auto base = NineSlice::create(
             active ? "GJ_button_02.png" : "GJ_button_04.png",
             { 0, 0, 40, 40 }
         );
-        base->setContentSize({ 60, 40 });
+        base->setScale(TOGGLE_BUTTON_SCALE);
+        base->setScaledContentSize({ buttonWidth, buttonHeight });
         return base;
     };
 
     auto group = ToggleGroup<Calculation::UnitGroup>::create(
         unitGroups,
         makeBase,
-        [this](const Calculation::UnitGroup& unitGroup) {
+        [&](const Calculation::UnitGroup& unitGroup) {
             auto frame = CCNode::create();
-            frame->setLayout(
-                SimpleColumnLayout::create()
-                    ->setGap(3.f)
-                    ->setMainAxisScaling(AxisScaling::Fit)
-                    ->setCrossAxisScaling(AxisScaling::Fit)
-            );
             frame->setAnchorPoint({ 0.5f, 0.5f });
-            frame->setScale(0.6f);
+
+            if (!vertical) {
+                frame->setLayout(
+                    SimpleColumnLayout::create()
+                        ->setGap(3.f)
+                        ->setMainAxisScaling(AxisScaling::Fit)
+                        ->setCrossAxisScaling(AxisScaling::Fit)
+                );
+                frame->setScale(0.75f);
+
+                auto objFrame = NineSlice::create("square02_small.png");
+                objFrame->setContentSize({ 78, 30 });
+                objFrame->setOpacity(50);
+                auto objRow = this->createObjectFrequencyRow(unitGroup.objects, 3);
+                objRow->setScale(0.6f);
+                objRow->setContentWidth(120.f);
+                static_cast<SimpleAxisLayout*>(objRow->getLayout())->setMainAxisScaling(AxisScaling::ScaleDown);
+                objRow->updateLayout();
+                objFrame->addChildAtPosition(objRow, Anchor::Center);
+
+                auto label = Label::create(unitGroup.label, "chatFont.fnt");
+                label->setColor(ccBLACK);
+                label->setOpacity(150);
+                label->setScale(0.7f);
+
+                frame->addChild(objFrame);
+                frame->addChild(label);
+                frame->updateLayout();
+
+                return frame;
+            }
+
+            constexpr float PADDING = 12.f;
+            constexpr float VALUE_SCALE = 0.4f;
+            constexpr float PIECE_GAP = 3.f;
+            constexpr float RESULT_X_FRACTION = 0.42f;
+
+            frame->setLayout(
+                SimpleRowLayout::create()
+                    ->setMainAxisAlignment(MainAxisAlignment::Between)
+                    ->setMainAxisScaling(AxisScaling::None)
+                    ->setCrossAxisScaling(AxisScaling::None)
+            );
+
+            CCSize frameSize = ccp(buttonWidth, buttonHeight) / TOGGLE_BUTTON_SCALE - ccp(PADDING, PADDING);
+            frame->setContentSize(frameSize);
 
             auto objFrame = NineSlice::create("square02_small.png");
-            objFrame->setContentSize({ 78, 30 });
+            objFrame->setScale(0.75f);
             objFrame->setOpacity(50);
             auto objRow = this->createObjectFrequencyRow(unitGroup.objects, 3);
             objRow->setScale(0.6f);
-            objRow->setContentWidth(120.f);
-            static_cast<SimpleAxisLayout*>(objRow->getLayout())->setMainAxisScaling(AxisScaling::ScaleDown);
-            objRow->updateLayout();
+
+            float objRowWidth = objRow->getScaledContentWidth() * objFrame->getScale();
+            float objRowHeight = objRow->getScaledContentHeight() * objFrame->getScale();
+            float objFramePadding = frameSize.height - objRowHeight;
+
+            objFrame->setScaledContentSize({ objRowWidth + std::max(objFramePadding, 4.f), frameSize.height });
             objFrame->addChildAtPosition(objRow, Anchor::Center);
 
-            auto label = Label::create(unitGroup.label, "chatFont.fnt");
-            label->setColor(ccBLACK);
-            label->setOpacity(150);
-            label->setScale(0.7f);
+            auto equationFrame = this->createEquationRow(unitGroup);
+            float scaleFactor = (frameSize.height + 3.f) / equationFrame->getChildByIndex(0)->getScaledContentHeight();
+            equationFrame->setScale(std::min(scaleFactor, 1.f));
+            equationFrame->setScaledContentSize({ frameSize.width - objFrame->getScaledContentWidth(), 0.f });
+            equationFrame->setLayout(
+                SimpleRowLayout::create()
+                    ->setGap(3.f)
+                    ->setMainAxisAlignment(MainAxisAlignment::Between)
+                    ->setMainAxisScaling(AxisScaling::ScaleDown)
+                    ->setCrossAxisScaling(AxisScaling::Fit)
+                    ->setPadding(Padding::horizontal(10.f / scaleFactor))
+            );
+            equationFrame->updateLayout();
 
+            frame->addChild(equationFrame);
             frame->addChild(objFrame);
-            frame->addChild(label);
             frame->updateLayout();
+
+            // @geode-ignore(unknown-resource)
+            // auto indexLabel = Label::create(fmt::format("{}.", unitGroup.index), "geode.loader/mdFontB.fnt");
+            auto indexLabel = Label::create(fmt::format("{}.", unitGroup.index), "chatFont.fnt");
+            indexLabel->setColor(ccBLACK);
+            indexLabel->setOpacity(210);
+            indexLabel->setScale(0.5f);
+            indexLabel->setAnchorPoint({ 0.f, 0.85f });
+            frame->addChildAtPosition(indexLabel, Anchor::TopLeft);
 
             return frame;
         },
-        [this, bottomRow, description](const Calculation::UnitGroup& unitGroup) {
+        [this, bottomRow, description, vertical](const Calculation::UnitGroup& unitGroup) {
             description->setText(unitGroup.description);
 
             m_selectedObjectRow->removeFromParent();
-            m_selectedObjectRow = this->createObjectFrequencyRow(unitGroup.objects, 7);
-            m_selectedObjectRow->setScale(0.4f);
+
+            if (!vertical) {
+                m_selectedObjectRow = this->createObjectFrequencyRow(unitGroup.objects, 7);
+                m_selectedObjectRow->setScale(0.4f);
+            } else {
+                m_selectedObjectRow = CCNode::create();
+            }
+
             bottomRow->addChild(m_selectedObjectRow);
             bottomRow->updateLayout();
         },
         5.f
     );
 
-    // simpleaxislayout doesn't support wrapping :(
-    // axislayout doesn't support having a fixed height with a wrapped row :((
-
-    group->setContentWidth(320.f);
     group->setLayout(
-        AxisLayout::create()
+        RowLayout::create()
+            ->setGap(TOGGLE_GROUP_GAP)
             ->setAxisAlignment(AxisAlignment::Start)
             ->setAutoScale(false)
             ->setGrowCrossAxis(true)
     );
+    group->setContentWidth(toggleGroupWidth);
+
+    if (hasExcess) {
+        // auto moreLabel = Label::create(fmt::format("··· {} more ···", totalGroups - shownGroups), "chatFont.fnt");
+        auto moreLabel = Label::create(fmt::format("... {} more steps ...", totalGroups - shownGroups), "chatFont.fnt");
+        moreLabel->setScale(0.4f);
+        moreLabel->setColor(ccBLACK);
+        moreLabel->setOpacity(150);
+
+        auto moreFrame = CCNode::create();
+        moreFrame->setContentSize({ toggleGroupWidth, MORE_LABEL_HEIGHT });
+        moreFrame->addChildAtPosition(moreLabel, Anchor::Center);
+
+        group->insertBefore(moreFrame, group->getChildByIndex(shownGroups / 2));
+    }
+
     group->updateLayout();
     group->runCallback();
 
     m_previewFrame->addChild(group);
+
     m_previewFrame->addChild(bottomRow);
     m_previewFrame->updateLayout();
 
-    if (hasExcess) {
+    if (hasExcess && !vertical) {
         // show cut off buttons to imply there are more than just 10
 
         auto base1 = NineSlice::create("GJ_button_04.png", { 0, 0, 40, 40 });
-        base1->setContentSize({ 15, 40 });
+        base1->setScale(TOGGLE_BUTTON_SCALE);
+        base1->setScaledContentSize({ 15.f, buttonHeight });
         base1->setAnchorPoint({ 0, 0.5 });
         auto base2 = NineSlice::create("GJ_button_04.png", { 0, 0, 40, 40 });
-        base2->setContentSize({ 15, 40 });
+        base2->setScale(TOGGLE_BUTTON_SCALE);
+        base2->setScaledContentSize({ 15.f, buttonHeight });
         base2->setAnchorPoint({ 1, 0.5 });
 
-        base1->setPosition(group->getChildByIndex(4)->getPosition() + ccp(35.f, 0.f));
-        base2->setPosition(group->getChildByIndex(5)->getPosition() - ccp(35.f, 0.f));
+        int half = shownGroups / 2;
+        base1->setPosition(group->getChildByIndex(half - 1)->getPosition() + ccp(35.f, 0.f));
+        base2->setPosition(group->getChildByIndex(half + 1)->getPosition() - ccp(35.f, 0.f));
         group->addChild(base1);
         group->addChild(base2);
     }
+}
+
+CCNode* MixedInputPopup::createEquationRow(const Calculation::UnitGroup& unit) {
+    auto row = CCNode::create();
+    row->setAnchorPoint({ 0.5f, 0.5f });
+
+    constexpr float LABEL_SIZE = 0.7f;
+
+    auto addLabel = [&](const std::string& str) {
+        auto label = Label::create(str, "bigFont.fnt");
+        label->setScale(LABEL_SIZE);
+        label->setLineSpacing(4.f);
+        row->addChild(label);
+    };
+    auto addSprite = [&](const char* frame) {
+        auto spr = CCSprite::createWithSpriteFrameName(frame);
+        spr->setScale(LABEL_SIZE * 0.65f);
+        row->addChild(spr);
+    };
+    auto addBlank = [&]() {
+        row->addChild(CCNode::create());
+    };
+
+    if (m_calculation->m_operation == Operation::Cycle) {
+        addLabel(fmt::format("Step {}:", unit.index));
+        addLabel(unit.result);
+    } else if (m_calculation->m_operation == Operation::Set) {
+        addLabel(unit.previous);
+        addBlank();
+        addBlank();
+        addSprite("equal-bigFont.png"_spr);
+        addLabel(unit.result);
+    } else if (unit.isInitial) {
+        addLabel("Initial:");
+        addLabel(unit.result);
+    } else {
+        addLabel(unit.previous);
+        switch (m_calculation->m_operation) {
+            case Operation::Add:
+                addSprite("plus-bigFont.png"_spr);
+                break;
+            case Operation::Subtract:
+                addSprite("minus-bigFont.png"_spr);
+                break;
+            case Operation::Multiply:
+                addSprite("multiply-bigFont.png"_spr);
+                break;
+            case Operation::Divide:
+                addSprite("divide-bigFont.png"_spr);
+                break;
+            default:
+                break;
+        }
+        addLabel(unit.operand);
+        addSprite("equal-bigFont.png"_spr);
+        addLabel(unit.result);
+    }
+
+    return row;
 }
 
 void MixedInputPopup::onApply() {

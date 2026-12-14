@@ -312,7 +312,7 @@ std::string Calculation::getDescriptionConcise(const Unit& unit) const {
             break;
         case Unit::Origin::Set:
             desc.append(
-                "{} -> {}",
+                "{} → {}",
                 formatNumber(unit.previous), formatNumber(unit.value)
             );
             break;
@@ -352,7 +352,12 @@ std::vector<Calculation::UnitGroup> Calculation::makeUnitGroups(const std::vecto
             groups.push_back({
                 .objects = unit.objects,
                 .label = this->getDescriptionConcise(unit),
-                .description = this->getDescription(unit)
+                .description = this->getDescription(unit),
+                .index = keys.size(),
+                .isInitial = unit.origin == Unit::Origin::Operated && m_direction != Direction::None && unit.step == 0,
+                .result = formatNumber(unit.value),
+                .previous = formatNumber(unit.origin == Unit::Origin::Operated && m_preserveSign ? std::fabs(unit.previous) : unit.previous),
+                .operand = formatNumber(unit.operand)
             });
         } else {
             groups[it->second].objects.append_range(unit.objects);
@@ -396,11 +401,11 @@ std::string Calculation::symbolForOperation(Operation op) {
         case Operation::Add: 
             return "+";
         case Operation::Subtract:
-            return "-";
+            return "–";
         case Operation::Multiply:
-            return "x";
+            return "×";
         case Operation::Divide:
-            return "/";
+            return "÷";
         default:
             return "=";
     }

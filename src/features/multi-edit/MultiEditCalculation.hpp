@@ -45,6 +45,11 @@ public:
         std::vector<GameObject*> objects;
         std::string label;
         std::string description;
+        size_t index;
+        bool isInitial;
+        std::string result;
+        std::string previous;
+        std::string operand;
     };
 
 private:

@@ -37,6 +37,7 @@ protected:
 
     void updateInputVisibility();
     void createCalculationPreview(const std::vector<Calculation::Unit>& units);
+    CCNode* createEquationRow(const Calculation::UnitGroup& unit);
     void onApply();
 
     static std::string getRandomFrameName();
