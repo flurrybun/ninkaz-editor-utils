@@ -71,13 +71,13 @@ void NumberInput::setEnabled(bool enabled) {
     m_decrementBtn->setEnabled(enabled);
     m_incrementBtn->setEnabled(enabled);
 
-    m_label->setColor(enabled ? ccWHITE : ccGRAY);
-    m_label->setOpacity(enabled ? 255 : 100);
-    m_input->getBGSprite()->setOpacity(enabled ? 90 : 35);
-    m_decrementBtn->setColor(enabled ? ccWHITE : ccGRAY);
-    m_decrementBtn->setOpacity(enabled ? 255 : 100);
-    m_incrementBtn->setColor(enabled ? ccWHITE : ccGRAY);
-    m_incrementBtn->setOpacity(enabled ? 255 : 100);
+    GLubyte opacity = enabled ? 255 : 100;
+    m_label->setOpacity(opacity);
+    m_input->getBGSprite()->setOpacity(opacity * (90.f / 255.f));
+    m_input->getContentLabel()->setOpacity(opacity);
+    m_input->getPlaceholderLabel()->setOpacity(opacity);
+    m_decrementBtn->setOpacity(opacity);
+    m_incrementBtn->setOpacity(opacity);
 }
 
 NumberInput* NumberInput::create(InputCallback callback, Options options) {
