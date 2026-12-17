@@ -11,6 +11,17 @@ using namespace geode::prelude;
 
 namespace me {
 
+// <cg> <cy> <cl> <cp> <cr> <ca> <cs>
+
+static const std::string INFO_TEXT =
+"This menu allows editing a value across multiple objects.\n\n"
+"Use the <cg>operators</c> to override or modify each object's current value by the <cy>modifier value</c>. When no direction is selected, the operation is applied uniformly across every trigger, for example multiplying each value by 2.\n\n"
+"When a direction is selected, the operation instead compounds from the <cl>initial value</c> in order, based on the object's position. For example, incrementing each value by one.\n\n"
+"The <cp>cycle operator</c> overrides each object's original value to a new value in a set sequence. Define a range with a hyphen (1-5) and a series with commas (1,2,3), which may be combined (1-3,5,10).\n\n"
+"In addition, there are a few optional settings:\n\n"
+"- <cr>Ignore Linked</c>: treats objects that are linked together as separate objects, instead of combining them together\n"
+"- <cs>Preserve Sign</c>: keeps positive values positive and negative values negative";
+
 bool MixedInputPopup::init(MultiEditContext* context, int property) {
     if (!Popup::init(380.f, 295.f)) return false;
 
@@ -63,17 +74,6 @@ bool MixedInputPopup::init(MultiEditContext* context, int property) {
 
     m_closeBtn->removeFromParent();
 
-    // INFO BUTTON
-
-    auto infoText = "Use the <cg>operators</c> to override or modify each object's current value by the <cy>modifier value</c>.\n"
-        "With a <cl>direction</c>, the operation compounds from the <cp>initial value</c> in order, based on the object's position.\n"
-        "<cp>Cycle</c> hands out values from a sequence, e.g. 1-5,10,20-30 (ranges are supported).\n"
-        "Define a <cl>range with a hyphen</c> (1-5) and a <cp>series with commas</c> (1,2,3). These can be combined (1-3,5,10).\n"
-        "<cp>Preserve Sign</c> applies operations to each value's magnitude and keeps its original sign.\n";
-
-    auto infoBtn = InfoAlertButton::create("Info", infoText, 0.7f);
-    m_buttonMenu->addChildAtPosition(infoBtn, Anchor::TopLeft, { 18.f, -18.f });
-
     auto mainColumn = CCNode::create();
     mainColumn->setAnchorPoint({ 0.5f, 0.5f });
     mainColumn->setLayout(
@@ -85,25 +85,36 @@ bool MixedInputPopup::init(MultiEditContext* context, int property) {
 
     // PREVIEW WINDOW
 
+    auto infoBtn = Button::createWithSpriteFrameName(
+        "GJ_infoIcon_001.png",
+        [](CCObject* sender) {
+            MDPopup::create("Help", INFO_TEXT, "OK")->show();
+        }
+    );
+    infoBtn->setScale(0.6f);
+
     auto topInfoRow = CCNode::create();
     topInfoRow->setLayout(
-        SimpleRowLayout::create()
-            ->setGap(5.f)
-            ->setMainAxisAlignment(MainAxisAlignment::Between)
-            ->setCrossAxisScaling(AxisScaling::Fit)
+        // simpleaxislayout breaks with spacernode :(
+        RowLayout::create()
+            ->setGap(3.f)
+            ->setAutoScale(false)
     );
     topInfoRow->setContentWidth(CONTROL_WIDTH);
 
     auto objCountLabel = Label::create(
-        fmt::format("{} object{}", objects.size(), objects.size() != 1 ? "s" : ""),
+        fmt::format("{} object{} selected", objects.size(), objects.size() != 1 ? "s" : ""),
         "goldFont.fnt"
     );
     objCountLabel->setScale(0.5f);
+    objCountLabel->setLineSpacing(3.f);
 
     auto objFrequencyRow = this->createObjectFrequencyRow(objects, 7);
     objFrequencyRow->setScale(0.4f);
 
+    topInfoRow->addChild(infoBtn);
     topInfoRow->addChild(objCountLabel);
+    topInfoRow->addChild(SpacerNode::create());
     topInfoRow->addChild(objFrequencyRow);
     topInfoRow->updateLayout();
 
@@ -111,7 +122,7 @@ bool MixedInputPopup::init(MultiEditContext* context, int property) {
     previewFrame->setContentSize({ PREVIEW_WIDTH, 140.f });
 
     auto previewBorder = ListBorders::create();
-    previewBorder->setZOrder(1);
+    // previewBorder->setZOrder(1);
 
     auto previewNode = CCNode::create();
     previewNode->setAnchorPoint({ 0.5f, 0.5f });
@@ -603,13 +614,8 @@ void MixedInputPopup::createCalculationPreview(const std::vector<Calculation::Un
             description->setText(unitGroup.description);
 
             m_selectedObjectRow->removeFromParent();
-
-            if (!vertical) {
-                m_selectedObjectRow = this->createObjectFrequencyRow(unitGroup.objects, 7);
-                m_selectedObjectRow->setScale(0.4f);
-            } else {
-                m_selectedObjectRow = CCNode::create();
-            }
+            m_selectedObjectRow = this->createObjectFrequencyRow(unitGroup.objects, 7);
+            m_selectedObjectRow->setScale(0.4f);
 
             bottomRow->addChild(m_selectedObjectRow);
             bottomRow->updateLayout();
