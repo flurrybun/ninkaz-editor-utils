@@ -85,6 +85,15 @@ class $modify(MESetupTriggerPopup, SetupTriggerPopup) {
                 auto trigger = static_cast<EffectGameObject*>(object);
 
                 switch (property) {
+                    case 45:
+                        trigger->m_fadeInDuration = newValue;
+                        return;
+                    case 46:
+                        trigger->m_holdDuration = newValue;
+                        return;
+                    case 47:
+                        trigger->m_fadeOutDuration = newValue;
+                        return;
                     case 50:
                         trigger->m_copyColorID = newValue;
                         return;
@@ -539,6 +548,17 @@ class $modify(SetupPulsePopup) {
         if (!SetupPulsePopup::init(obj, objs)) return false;
 
         auto ctx = getMultiEditContext(this);
+
+        ctx->callback = [this](int property, float value) {
+            if (property == 45) {
+                MultiEditContext::setSliderValue(m_fadeInSlider, value, 0, 10);
+            } else if (property == 46) {
+                MultiEditContext::setSliderValue(m_holdSlider, value, 0, 10);
+            } else if (property == 47) {
+                MultiEditContext::setSliderValue(m_fadeOutSlider, value, 0, 10);
+            }
+        };
+
         ctx->addInput(m_fadeInInput, 45);
         ctx->addInput(m_holdInput, 46);
         ctx->addInput(m_fadeOutInput, 47);
