@@ -15,10 +15,9 @@ class $modify(AFEditorUI, EditorUI) {
     bool init(LevelEditorLayer* lel) {
         if (!EditorUI::init(lel)) return false;
 
-        // modify ui
+        // not using editor tab api for this, since editor tab api just sticks delete-category-menu into EditorTab 
 
         auto filterMenu = querySelector("delete-category-menu > delete-filter-menu");
-
         filterMenu->removeChildByID("delete-filter-group-id");
         filterMenu->removeChildByID("delete-filter-color");
         filterMenu->removeChildByID("delete-reset-search");
@@ -29,7 +28,7 @@ class $modify(AFEditorUI, EditorUI) {
         btn->setID("delete-filter-advanced"_spr);
         m_fields->filterBtn = btn;
 
-        filterMenu->insertAfter(btn, filterMenu->getChildByID("delete-find-group-id"));
+        filterMenu->insertBefore(btn, filterMenu->getChildByID("delete-filter-none"));
         filterMenu->updateLayout();
 
         // reset group & color filters, since they're now inaccessible
