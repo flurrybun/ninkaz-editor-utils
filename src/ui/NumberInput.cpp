@@ -29,6 +29,14 @@ bool NumberInput::init(InputCallback callback, Options options) {
         this->m_value = *value;
         m_callback(*value);
     });
+    m_input->setFocusCallback([this](TextInput::FocusState focus) {
+        if (focus != TextInput::FocusState::Focused) return;
+
+        Result<double> value = numFromString<double>(m_input->getString());
+        if (value.unwrapOr(0.0) == 0.0) {
+            m_input->setString("");
+        }
+    });
 
     if (auto str = m_options.label) {
         m_label = Label::create(*str, "goldFont.fnt");
