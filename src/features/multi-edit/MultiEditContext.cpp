@@ -497,20 +497,15 @@ Toggler* MultiEditContext::createSideMenuButton(ZStringView sprName, Toggler::To
 }
 
 bool MultiEditContext::isTriggerPopup(SetupTriggerPopup* popup) {
-    // why does so much stuff inherit SetupTriggerPopup
-    if (typeinfo_cast<SelectEventLayer*>(popup)) return false;
-    if (typeinfo_cast<CustomizeObjectSettingsPopup*>(popup)) return false;
-    if (typeinfo_cast<ColorSelectPopup*>(popup)) {
-        return popup->m_gameObject || popup->m_gameObjects;
-    }
-    if (typeinfo_cast<EditGameObjectPopup*>(popup)) return false;
-    if (typeinfo_cast<GJOptionsLayer*>(popup)) return false;
-    if (typeinfo_cast<UIOptionsLayer*>(popup)) return false;
-    if (typeinfo_cast<UIPOptionsLayer*>(popup)) return false;
-    if (typeinfo_cast<UISaveLoadLayer*>(popup)) return false;
+    // 2.2091 massively exploded how many random popups extend SetupTriggerPopup
+    // e.g. AccountBanPopup, ThreadSearchPopup, SoundPackDescPopup, etc.
+    // if a popup doesn't have objects, most likely it isn't a real trigger popup
+
+    if (!LevelEditorLayer::get()) return false;
+    if (typeinfo_cast<SetupTouchTogglePopup*>(popup)) return true;
     if (typeinfo_cast<EasingSelectPopup*>(popup)) return false;
-    if (typeinfo_cast<EditorWindowPopup*>(popup)) return false;
-    return true;
+
+    return popup->m_gameObject || popup->m_gameObjects;
 }
 
 void MultiEditContext::closeInput(CCTextInputNode* input) {
