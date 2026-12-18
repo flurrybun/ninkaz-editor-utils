@@ -498,6 +498,7 @@ void MultiEditContext::setInputValue(CCTextInputNode* input, float value, int de
 
     std::string str = nk::toString(newValue, decimalPlaces, false);
     input->setString(str);
+    input->refreshLabel();
 }
 
 void MultiEditContext::setSliderValue(Slider* slider, float value, float min, float max) {
