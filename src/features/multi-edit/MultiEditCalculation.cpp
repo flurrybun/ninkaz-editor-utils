@@ -353,7 +353,7 @@ std::vector<Calculation::UnitGroup> Calculation::makeUnitGroups(const std::vecto
                 .objects = unit.objects,
                 .label = this->getDescriptionConcise(unit),
                 .description = this->getDescription(unit),
-                .index = keys.size(),
+                .index = static_cast<int>(keys.size()),
                 .isInitial = unit.origin == Unit::Origin::Operated && m_direction != Direction::None && unit.step == 0,
                 .result = formatNumber(unit.value),
                 .previous = formatNumber(unit.origin == Unit::Origin::Operated && m_preserveSign ? std::fabs(unit.previous) : unit.previous),
@@ -387,6 +387,12 @@ std::vector<Calculation::UnitGroup> Calculation::makeUnitGroups(const std::vecto
             // group by new value
             addToGroup(valueKeys, unit.value, unit);
         }
+    }
+
+    if (m_direction == Direction::None) {
+        for (auto& group : groups) group.index = -1;
+    } else if (m_direction == Direction::Random) {
+        random::shuffle(groups);
     }
 
     return groups;

@@ -599,14 +599,14 @@ void MixedInputPopup::createCalculationPreview(const std::vector<Calculation::Un
             frame->addChild(objFrame);
             frame->updateLayout();
 
-            // @geode-ignore(unknown-resource)
-            // auto indexLabel = Label::create(fmt::format("{}.", unitGroup.index), "geode.loader/mdFontB.fnt");
-            auto indexLabel = Label::create(fmt::format("{}.", unitGroup.index), "chatFont.fnt");
-            indexLabel->setColor(ccBLACK);
-            indexLabel->setOpacity(210);
-            indexLabel->setScale(0.5f);
-            indexLabel->setAnchorPoint({ 0.f, 0.85f });
-            frame->addChildAtPosition(indexLabel, Anchor::TopLeft);
+            if (unitGroup.index >= 0) {
+                auto indexLabel = Label::create(fmt::format("{}.", unitGroup.index), "chatFont.fnt");
+                indexLabel->setColor(ccBLACK);
+                indexLabel->setOpacity(210);
+                indexLabel->setScale(0.5f);
+                indexLabel->setAnchorPoint({ 0.f, 0.85f });
+                frame->addChildAtPosition(indexLabel, Anchor::TopLeft);
+            }
 
             return frame;
         },
@@ -696,7 +696,7 @@ CCNode* MixedInputPopup::createEquationRow(const Calculation::UnitGroup& unit) {
     };
 
     if (m_calculation->m_operation == Operation::Cycle) {
-        addLabel(fmt::format("Step {}:", unit.index));
+        if (unit.index >= 0) addLabel(fmt::format("Step {}:", unit.index));
         addLabel(unit.result);
     } else if (m_calculation->m_operation == Operation::Set) {
         addLabel(unit.previous);
