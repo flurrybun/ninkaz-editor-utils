@@ -1,10 +1,10 @@
-A small collection of editor features to make my life a little easier.
+A small collection of powerful editor features to make my life <c-9CA0AF>*(and hopefully yours too)*</c> a little easier.
 
 ---
 
-### Multi-Edit Triggers
+### Multi-Edit Values
 
-Select **multiple triggers** and **right click** on an input (or use the **toggle button**) to independently modify values across different triggers. Perform operations like addition and multiplication to quickly change values. Select a direction to compound operations across multiple triggers.
+Select **multiple objects** and enable **multi-edit mode** to independently modify values across different triggers. Perform operations like addition and multiplication to quickly change values. Select a direction to compound operations across multiple triggers. This works on every single trigger value as well as group IDs, editor layers, HSV, etc.
 
 If multiple **different types of triggers** are selected, common properties like group ID and duration can be changed simultaneously.
 
@@ -16,17 +16,9 @@ Located in the delete menu. Filter objects not only by group and color, but also
 
 Pasting state now opens a menu that allows you to **change which properties are pasted**. You can also paste additional properties such as **object id, position, rotation, and scale**. Double click the paste state button to quickly paste the default state.
 
-### Universal Next Free Buttons
-
-Adds buttons to trigger menus to autofill the next free **group, item, collision block, timer, control, and material IDs**.
-
 ### Multi-Edit HSV
 
-The same multi-edit system for triggers also works for **HSV adjustments**. Mixed state is also handled much better, so for instance, if two objects have **different hues**, you can still change their brightnesses **at once**.
-
-### Evenly Distribute Groups
-
-Located in the editor pause menu. Evenly distribute a **set of groups** between the selected objects.
+The same multi-edit system for triggers also works for **HSV adjustments**. Mixed state is also handled much better, so for instance, if two objects have different hues, you can still change their brightnesses at once.
 
 ### Hide Trigger UI
 
