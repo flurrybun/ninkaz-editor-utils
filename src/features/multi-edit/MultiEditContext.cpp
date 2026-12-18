@@ -1,4 +1,5 @@
 #include "MultiEditContext.hpp"
+#include "MixedInputOverlay.hpp"
 #include "MixedInputPopup.hpp"
 #include "../../misc/StringUtils.hpp"
 #include <ranges>
@@ -13,62 +14,6 @@ void MultiEditContext::registerSelf(CCNode* self, FLAlertLayer* alertLayer) {
     s_registry[self] = this;
 
     setupSideMenu();
-
-    // using a mouse listener for this is kinda hacky as it bypasses all touch prio
-    // this works but it's not perfect (e.g. having an editor window open causes the live overlay not to work)
-
-    // maybe hook CCTextInputNode::ccTouchBegan or convert to geode's TextInput and use TextInput::addFocusCallback
-
-    m_mouseListener = MouseInputEvent().listen([this](MouseInputData& data) {
-        if (
-            data.button != MouseInputData::Button::Left || 
-            CCScene::get()->getChildByIndex(-1) != getTopLevelParent(m_alertLayer)
-        ) return ListenerResult::Propagate;
-
-        if (data.action == MouseInputData::Action::Press) {
-            // don't start a new press while one is still held down
-            if (m_pressedInput) return ListenerResult::Propagate;
-
-            for (const auto& [property, bg] : m_inputBGs) {
-                if (!hoveringOverBG(bg)) continue;
-
-                auto input = getInput(property);
-                if (!input) break;
-                if (!m_isMixedEnabled && !isMixed(property)) break;
-
-                m_pressedInput = property;
-                m_pressedInputButton = data.button;
-                closeInput(input);
-                depressInput(input, bg, true);
-
-                return ListenerResult::Stop;
-            }
-
-            return ListenerResult::Propagate;
-        }
-
-        if (
-            data.action != MouseInputData::Action::Release ||
-            !m_pressedInput ||
-            data.button != m_pressedInputButton
-        ) return ListenerResult::Propagate;
-
-        int property = *m_pressedInput;
-        m_pressedInput.reset();
-
-        auto input = getInput(property);
-        auto bg = getInputBG(property);
-        if (!input || !bg) return ListenerResult::Propagate;
-
-        depressInput(input, bg, false);
-
-        if (hoveringOverBG(bg)) {
-            onMixed(input);
-            return ListenerResult::Stop;
-        }
-
-        return ListenerResult::Propagate;
-    });
 }
 
 MultiEditContext::~MultiEditContext() {
@@ -149,7 +94,7 @@ void MultiEditContext::removeMixed(int property, float newValue) {
     if (!input) return;
 
     m_mixedProperties.erase(property);
-    input->setTouchEnabled(true);
+    input->setTouchEnabled(!m_isMixedEnabled);
 
     toggleSlider(property, true);
     toggleButtons(property, true);
@@ -162,6 +107,11 @@ void MultiEditContext::removeMixed(int property, float newValue) {
 void MultiEditContext::onToggleMixed(bool enabled) {
     m_isMixedEnabled = enabled;
     closeAllInputs();
+
+    // input hitboxes extend slightly outside their borders
+    for (const auto& [property, input] : m_inputs) {
+        input->setTouchEnabled(!enabled && !isMixed(property));
+    }
 
     for (auto property : m_inputBGs | std::views::keys) {
         if (!enabled && isMixed(property)) continue;
@@ -227,6 +177,13 @@ void MultiEditContext::setupMixed() {
         }
 
         if (isMixed) makeMixed(property);
+    }
+
+    for (const auto& [property, bg] : m_inputBGs) {
+        auto input = getInput(property);
+        if (!input) continue;
+
+        input->addChild(MixedInputOverlay::create(input));
     }
 }
 
@@ -453,6 +410,74 @@ void MultiEditContext::depressInput(CCTextInputNode* input, CCScale9Sprite* bg, 
     bg->runAction(action);
 }
 
+bool MultiEditContext::beginMixedPress(CCTextInputNode* input, CCTouch* touch) {
+    if (CCScene::get()->getChildByIndex(-1) != getTopLevelParent(m_alertLayer)) return false;
+
+    auto property = getPropertyID(input);
+    if (!property || (!m_isMixedEnabled && !isMixed(*property))) return false;
+
+    auto bg = getInputBG(*property);
+    if (!bg || !isTouchOverBG(bg, touch)) return false;
+
+    if (m_pressedInput) return m_pressedTouch != touch;
+
+    m_pressedInput = property;
+    m_pressedTouch = touch;
+    m_pressedTouchInside = true;
+
+    closeInput(input);
+    depressInput(input, bg, true);
+
+    return true;
+}
+
+void MultiEditContext::updateMixedPress(CCTouch* touch) {
+    if (!m_pressedInput || m_pressedTouch != touch) return;
+
+    auto input = getInput(*m_pressedInput);
+    auto bg = getInputBG(*m_pressedInput);
+    if (!input || !bg) {
+        m_pressedInput.reset();
+        m_pressedTouch = nullptr;
+        return;
+    }
+
+    bool inside = isTouchOverBG(bg, touch);
+    if (inside != m_pressedTouchInside) {
+        m_pressedTouchInside = inside;
+        depressInput(input, bg, inside);
+    }
+}
+
+void MultiEditContext::endMixedPress(CCTouch* touch) {
+    if (!m_pressedInput || m_pressedTouch != touch) return;
+
+    int property = *m_pressedInput;
+    m_pressedInput.reset();
+    m_pressedTouch = nullptr;
+
+    auto input = getInput(property);
+    auto bg = getInputBG(property);
+    if (!input || !bg) return;
+
+    depressInput(input, bg, false);
+
+    if (isTouchOverBG(bg, touch)) {
+        onMixed(input);
+    }
+}
+
+void MultiEditContext::cancelMixedPress(CCTouch* touch) {
+    if (!m_pressedInput || m_pressedTouch != touch) return;
+
+    auto input = getInput(*m_pressedInput);
+    auto bg = getInputBG(*m_pressedInput);
+    if (input && bg) depressInput(input, bg, false);
+
+    m_pressedInput.reset();
+    m_pressedTouch = nullptr;
+}
+
 void MultiEditContext::closeAllInputs() {
     for (const auto& [_, input] : m_inputs) {
         closeInput(input);
@@ -532,10 +557,10 @@ MultiEditContext* MultiEditContext::getFromChild(CCNode* child) {
     return nullptr;
 }
 
-bool hoveringOverBG(CCScale9Sprite* bg) {
+bool isTouchOverBG(CCScale9Sprite* bg, CCTouch* touch) {
     if (!nodeIsVisible(bg)) return false;
 
-    auto touchPos = getMousePos();
+    auto touchPos = touch->getLocation();
     auto blPos = bg->convertToWorldSpace({0, 0});
     auto trPos = bg->convertToWorldSpace(bg->getContentSize());
 

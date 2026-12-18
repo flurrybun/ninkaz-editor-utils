@@ -40,7 +40,6 @@ private:
     CCNode* m_self = nullptr;
 
 protected:
-    ListenerHandle m_mouseListener;
     CCArrayExt<GameObject*> m_gameObjects;
     FLAlertLayer* m_alertLayer = nullptr;
     Ref<CCNode> m_sideContainer = nullptr;
@@ -58,7 +57,8 @@ protected:
     std::set<int> m_mixedProperties;
 
     std::optional<int> m_pressedInput;
-    MouseInputData::Button m_pressedInputButton = MouseInputData::Button::Left;
+    CCTouch* m_pressedTouch = nullptr;
+    bool m_pressedTouchInside = false;
     float m_pressedLabelScale = 1.f;
     float m_pressedBGScale = 1.f;
 
@@ -144,6 +144,11 @@ public:
     void setupMixed();
     void onMixed(CCObject* sender);
 
+    bool beginMixedPress(CCTextInputNode* input, CCTouch* touch);
+    void updateMixedPress(CCTouch* touch);
+    void endMixedPress(CCTouch* touch);
+    void cancelMixedPress(CCTouch* touch);
+
     void addSideMenuButton(geode::Button* button);
     void addInput(CCTextInputNode* input, int property);
     void addSlider(Slider* slider, int property);
@@ -182,5 +187,5 @@ public:
     using Event::Event;
 };
 
-bool hoveringOverBG(CCScale9Sprite* bg);
+bool isTouchOverBG(CCScale9Sprite* bg, CCTouch* touch);
 CCNode* getTopLevelParent(CCNode* node);
