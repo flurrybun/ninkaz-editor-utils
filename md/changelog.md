@@ -1,10 +1,16 @@
+### 1.6.1 (12/19/2026)
+
+- Fixed pulse trigger color/group ID being reset upon opening its trigger menu
+- Fixed Multi-Edit menu inputs being improperly rounded
+- Fixed the quick paste keybind not working
+
 ### 1.6.0 (12/18/2026)
 
 - Updated to **Geode v6 (2.2091)**
-- **Fully rewrote the Multi-Edit menu** with several new features such as a random direction, sequence operator, and support for linked groups.
-- Added **Multi-Edit support to the edit object menu**, now working on group IDs, editor layers, and z order.
-- Improved the look and feel of Multi-Edit to make it feel more up-to-date.
-- Removed Add Random Groups and Universal Next Free Buttons, as they're now redundant.
+- **Fully rewrote the Multi-Edit menu** with several new features such as a random direction, sequence operator, and support for linked groups
+- Added **Multi-Edit support to the edit object menu**, now working on group IDs, editor layers, and z order
+- Improved the look and feel of Multi-Edit to make it feel more up-to-date
+- Removed Add Random Groups and Universal Next Free Buttons, as they're now redundant
 
 ### 1.5.7 (7/21/2026)
 
