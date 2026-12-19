@@ -40,10 +40,6 @@ void Calculation::recalculate() {
         m_cycleValues = { m_modifier };
     }
 
-    for (double& value : m_cycleValues) {
-        value = normalizeValue(value);
-    }
-
     std::vector<double> rawValues = m_cycleValues;
 
     if (m_preserveSign) {
@@ -63,7 +59,7 @@ void Calculation::recalculate() {
 
             if (m_preserveSign) {
                 unit.value = signedValue(unit.value, unit.previous);
-                unit.signChanged = normalizeValue(unit.value) != rawValues.front();
+                unit.signChanged = normalizeValue(unit.value) != normalizeValue(rawValues.front());
             }
 
             unit.value = normalizeValue(unit.value);
@@ -82,7 +78,7 @@ void Calculation::recalculate() {
 
                 if (m_preserveSign) {
                     unit.value = signedValue(unit.value, currentValue(unit));
-                    unit.signChanged = normalizeValue(unit.value) != rawValues[unit.cycleIndex];
+                    unit.signChanged = normalizeValue(unit.value) != normalizeValue(rawValues[unit.cycleIndex]);
                 }
 
                 unit.value = normalizeValue(unit.value);
@@ -105,7 +101,7 @@ void Calculation::recalculate() {
         }
     } else {
         std::vector<size_t> indices = getUnitIndices();
-        double current = normalizeValue(m_initial);
+        double current = m_initial;
         double noBoxCurrent = current;
         if (m_preserveSign) current = std::fabs(current);
 
@@ -127,7 +123,7 @@ void Calculation::recalculate() {
                 unit.value = normalizeValue(current * sign);
 
                 if (m_preserveSign) {
-                    unit.signChanged = unit.value != noBoxCurrent;
+                    unit.signChanged = unit.value != normalizeValue(noBoxCurrent);
                 }
             } else {
                 if (i > 0) {
@@ -137,14 +133,13 @@ void Calculation::recalculate() {
 
                     if (m_preserveSign) current = std::fabs(current);
 
-                    current = normalizeValue(current);
-                    noBoxCurrent = normalizeValue(applyOperation(m_operation, noBoxCurrent, rawValues.front()));
+                    noBoxCurrent = applyOperation(m_operation, noBoxCurrent, rawValues.front());
                 }
 
                 unit.origin = Unit::Origin::Operated;
                 unit.value = normalizeValue(current * sign);
 
-                if (m_preserveSign) unit.signChanged = unit.value != noBoxCurrent;
+                if (m_preserveSign) unit.signChanged = unit.value != normalizeValue(noBoxCurrent);
             }
         }
     }
