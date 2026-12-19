@@ -544,6 +544,10 @@ class $modify(ColorSelectPopup) {
 #include <Geode/modify/SetupPulsePopup.hpp>
 
 class $modify(SetupPulsePopup) {
+    struct Fields {
+        bool initializing = true;
+    };
+
     bool init(EffectGameObject* obj, CCArray* objs) {
         if (!SetupPulsePopup::init(obj, objs)) return false;
 
@@ -600,12 +604,14 @@ class $modify(SetupPulsePopup) {
         ctx->addButton(m_buttonMenu->getChildByType<CCMenuItemSpriteExtra*>(15), 50);
 
         ctx->setupMixed();
+        m_fields->initializing = false;
 
         return true;
     }
 
     void onSelectTargetMode(CCObject* sender) {
         SetupPulsePopup::onSelectTargetMode(sender);
+        if (m_fields->initializing) return;
 
         auto ctx = getMultiEditContext(this);
         ctx->onMixedInputApplied(51, 0);
