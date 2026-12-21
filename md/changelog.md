@@ -1,3 +1,7 @@
+### 1.6.2 (12/21/2026)
+
+- Fixed crash on Android when removing a group from an object
+
 ### 1.6.1 (12/19/2026)
 
 - Fixed pulse trigger color/group ID being reset upon opening its trigger menu
