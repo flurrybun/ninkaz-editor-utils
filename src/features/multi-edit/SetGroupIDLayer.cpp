@@ -146,7 +146,11 @@ class $modify(SetGroupIDLayer) {
     };
 
     static void onModify(auto& self) {
+#if defined(GEODE_IS_ANDROID)
+        (void)self.setHookPriority("SetGroupIDLayer::addGroupID", Priority::VeryLatePre);
+#else
         (void)self.setHookPriority("SetGroupIDLayer::onAddGroup", Priority::VeryLatePre);
+#endif
     }
 
     $override
@@ -175,13 +179,29 @@ class $modify(SetGroupIDLayer) {
         return true;
     }
 
+    // onAddGroup is inlined on windows, but its caller addGroupID is too small to hook on android
+
+#if defined(GEODE_IS_ANDROID)
+    $override
+    void addGroupID(int id) {
+        if (m_fields->groupIDs.empty()) {
+            SetGroupIDLayer::addGroupID(id);
+        } else {
+            addGroupCommon();
+        }
+    }
+#else
     $override
     void onAddGroup(CCObject* sender) {
         if (m_fields->groupIDs.empty()) {
             SetGroupIDLayer::onAddGroup(sender);
-            return;
+        } else {
+            addGroupCommon();
         }
+    }
+#endif
 
+    void addGroupCommon() {
         m_addedGroup = true;
 
         // https://github.com/geode-sdk/bindings/blob/f857ef354b517ff50795ebf02bfe562903bacc0a/bindings/2.2091/inline/SetGroupIDLayer.cpp#L64
@@ -203,8 +223,6 @@ class $modify(SetGroupIDLayer) {
     void textChanged(CCTextInputNode* node) {
         int prevGroupID = m_groupIDValue;
         SetGroupIDLayer::textChanged(node);
-
-        log::info("{}", node);
 
         if (prevGroupID != m_groupIDValue) {
             m_fields->groupIDs.clear();
