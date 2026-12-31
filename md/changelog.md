@@ -1,3 +1,8 @@
+### 1.6.3 (12/31/2026)
+
+- Fixed some properties being incorrectly truncated to zero decimal places
+- Fixed visual rounding issues in Multi-Edit preview window
+
 ### 1.6.2 (12/21/2026)
 
 - Fixed crash on Android when removing a group from an object
