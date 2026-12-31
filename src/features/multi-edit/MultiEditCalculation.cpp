@@ -255,7 +255,7 @@ std::string Calculation::getDescription(const Unit& unit) const {
         case Unit::Origin::Set:
             desc.append(
                 "Set to {}, previously {}",
-                formatNumber(unit.value), formatNumber(unit.previous)
+                formatNumber(unit.value), formatInputValue(unit.previous)
             );
             break;
         case Unit::Origin::Operated:
@@ -273,9 +273,9 @@ std::string Calculation::getDescription(const Unit& unit) const {
             }
             desc.append(
                 "{} {} {} = {}",
-                formatNumber(m_preserveSign ? std::fabs(unit.previous) : unit.previous),
+                formatInputValue(m_preserveSign ? std::fabs(unit.previous) : unit.previous),
                 symbolForOperation(m_operation),
-                formatNumber(unit.operand),
+                formatInputValue(unit.operand),
                 formatNumber(unit.value)
             );
             break;
@@ -307,8 +307,8 @@ std::string Calculation::getDescriptionConcise(const Unit& unit) const {
             break;
         case Unit::Origin::Set:
             desc.append(
-                "{} → {}",
-                formatNumber(unit.previous), formatNumber(unit.value)
+                "{} -> {}",
+                formatInputValue(unit.previous), formatNumber(unit.value)
             );
             break;
         case Unit::Origin::Operated:
@@ -317,9 +317,9 @@ std::string Calculation::getDescriptionConcise(const Unit& unit) const {
             } else {
                 desc.append(
                     "{} {} {} = {}",
-                    formatNumber(m_preserveSign ? std::fabs(unit.previous) : unit.previous),
+                    formatInputValue(m_preserveSign ? std::fabs(unit.previous) : unit.previous),
                     symbolForOperation(m_operation),
-                    formatNumber(unit.operand),
+                    formatInputValue(unit.operand),
                     formatNumber(unit.value)
                 );
             }
@@ -334,9 +334,10 @@ std::vector<Calculation::UnitGroup> Calculation::makeUnitGroups(const std::vecto
 
     bool isCycle = units.front().origin == Unit::Origin::CycleValue;
     bool isSet = units.front().origin == Unit::Origin::Set;
+    bool compounding = m_direction != Direction::None && !isCycle && !isSet;
 
     std::vector<UnitGroup> groups;
-    std::unordered_map<size_t, size_t> cycleKeys;
+    std::unordered_map<size_t, size_t> indexKeys;
     std::unordered_map<double, size_t> valueKeys;
 
     auto addToGroup = [&](auto& keys, auto key, const Unit& unit) {
@@ -351,8 +352,8 @@ std::vector<Calculation::UnitGroup> Calculation::makeUnitGroups(const std::vecto
                 .index = static_cast<int>(keys.size()),
                 .isInitial = unit.origin == Unit::Origin::Operated && m_direction != Direction::None && unit.step == 0,
                 .result = formatNumber(unit.value),
-                .previous = formatNumber(unit.origin == Unit::Origin::Operated && m_preserveSign ? std::fabs(unit.previous) : unit.previous),
-                .operand = formatNumber(unit.operand)
+                .previous = formatInputValue(unit.origin == Unit::Origin::Operated && m_preserveSign ? std::fabs(unit.previous) : unit.previous),
+                .operand = formatInputValue(unit.operand)
             });
         } else {
             groups[it->second].objects.append_range(unit.objects);
@@ -369,12 +370,15 @@ std::vector<Calculation::UnitGroup> Calculation::makeUnitGroups(const std::vecto
     for (size_t u : order) {
         const Unit& unit = units[u];
 
-        if (isCycle) {
+        if (compounding) {
+            // no grouping
+            addToGroup(indexKeys, u, unit);
+        } else if (isCycle) {
             // group by cycle index, separated if sign is preserved
             size_t key = unit.cycleIndex;
             if (m_preserveSign) key = key * 2 + (unit.value < 0.0 ? 1 : 0);
 
-            addToGroup(cycleKeys, key, unit);
+            addToGroup(indexKeys, key, unit);
         } else if (isSet) {
             // group by previous value
             addToGroup(valueKeys, unit.previous, unit);
@@ -393,8 +397,34 @@ std::vector<Calculation::UnitGroup> Calculation::makeUnitGroups(const std::vecto
     return groups;
 }
 
+std::string Calculation::formatInputValue(double value) {
+    double intPart = 0.0;
+    if (std::modf(value, &intPart) == 0.0) {
+        if (value == 0.0) value = 0.0;
+        return numToString(value, 0);
+    }
+
+    constexpr int CAP = 12;
+    int decimals = 2;
+    double tolerance = std::fabs(value) * 1e-6 + 1e-9;
+    std::string text = numToString(value, decimals);
+
+    while (decimals < CAP) {
+        auto parsed = numFromString<double>(text);
+        if (parsed && std::fabs(parsed.unwrap() - value) <= tolerance) break;
+        text = numToString(value, ++decimals);
+    }
+
+    return text;
+}
+
 std::string Calculation::formatNumber(double value) const {
-    return numToString(value, m_decimalPlaces);
+    int decimals = std::max(m_decimalPlaces, 0);
+    double factor = std::pow(10.0, static_cast<double>(decimals));
+    double rounded = std::round(value * factor) / factor;
+    if (rounded == 0.0) rounded = 0.0;
+
+    return numToString(rounded, decimals);
 }
 
 std::string Calculation::symbolForOperation(Operation op) {

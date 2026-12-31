@@ -73,6 +73,7 @@ private:
     double currentValue(const Unit& unit);
     double normalizeValue(double value) const;
 
+    static std::string formatInputValue(double value);
     std::string formatNumber(double value) const;
     static std::string symbolForOperation(Operation op);
 public:
