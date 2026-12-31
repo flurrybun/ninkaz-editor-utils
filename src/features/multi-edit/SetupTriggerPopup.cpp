@@ -288,8 +288,10 @@ class $modify(MESetupTriggerPopup, SetupTriggerPopup) {
             int twoDecimalPlaces[] = {10, 35, 45, 46, 47, 402, 68, 72, 73, 75, 84, 520, 521, 545, 522, 523, 546, 
                 292, 293, 298, 299, 361, 362, 300, 301, 334, 335, 558, 559, 359, 360, 561, 562, 357, 358,
                 316, 317, 318, 319, 322, 323, 320, 321, 324, 325, 326, 327, 330, 331, 332, 333, 566, 567,
-                568, 569, 300, 301, 557, 288, 243, 249, 263, 264, 282, 467, 473, 470, 437, 438, 554, 555,
-                213, 454, 406, 434, 421, 422, 423, 598, 91};
+                568, 569, 557, 288, 243, 249, 263, 264, 282, 467, 473, 470, 437, 438, 554, 555,
+                213, 454, 406, 434, 421, 422, 423, 598, 91, 28, 29, 85, 114, 120, 148, 189, 285, 286, 396,
+                449, 456, 490, 547, 548, 549, 550, 552, 553, 574, 582, 583, 97, 107, 233, 234, 235, 236,
+                265, 270, 271, 275, 346, 348, 349, 350, 506, 524};
             int oneDecimalPlace[] = {105}; // lol
 
             if (std::find(std::begin(fourDecimalPlaces), std::end(fourDecimalPlaces), property)
@@ -303,13 +305,6 @@ class $modify(MESetupTriggerPopup, SetupTriggerPopup) {
 
             return 0;
         }
-
-        // bool canPropertyBeNegative(int property) override {
-        //     // this doesnt matter much so i only bothered adding common values
-        //     short positiveProps[] = {10, 85, 51, 71, 45, 46, 47, 35, 63, 556, 80};
-
-        //     return std::find(std::begin(positiveProps), std::end(positiveProps), property) == std::end(positiveProps);
-        // }
 
         PropertyBounds getPropertyBounds(int property) override {
             switch (property) {
@@ -544,6 +539,10 @@ class $modify(ColorSelectPopup) {
 #include <Geode/modify/SetupPulsePopup.hpp>
 
 class $modify(SetupPulsePopup) {
+    struct Fields {
+        bool initializing = true;
+    };
+
     bool init(EffectGameObject* obj, CCArray* objs) {
         if (!SetupPulsePopup::init(obj, objs)) return false;
 
@@ -600,12 +599,14 @@ class $modify(SetupPulsePopup) {
         ctx->addButton(m_buttonMenu->getChildByType<CCMenuItemSpriteExtra*>(15), 50);
 
         ctx->setupMixed();
+        m_fields->initializing = false;
 
         return true;
     }
 
     void onSelectTargetMode(CCObject* sender) {
         SetupPulsePopup::onSelectTargetMode(sender);
+        if (m_fields->initializing) return;
 
         auto ctx = getMultiEditContext(this);
         ctx->onMixedInputApplied(51, 0);

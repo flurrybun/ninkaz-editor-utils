@@ -3,6 +3,22 @@
 #include <Geode/Geode.hpp>
 using namespace geode::prelude;
 
+static std::string formatValue(double value, int minDecimals) {
+    int decimals = std::max(minDecimals, 0);
+    int cap = decimals + 12;
+    double tolerance = std::fabs(value) * 1e-6 + 1e-9;
+
+    std::string text = numToString(value, decimals);
+    while (decimals < cap) {
+        auto parsed = numFromString<double>(text);
+        if (parsed && std::fabs(parsed.unwrap() - value) <= tolerance) break;
+
+        text = numToString(value, ++decimals);
+    }
+
+    return text;
+}
+
 bool NumberInput::init(InputCallback callback, Options options) {
     if (!CCNode::init()) return false;
 
@@ -21,7 +37,7 @@ bool NumberInput::init(InputCallback callback, Options options) {
     m_input = TextInput::create(70.f, "Num", "bigFont.fnt");
     m_input->setFilter("0123456789.-");
     // m_input->getInputNode()->m_numberInput = true;
-    m_input->setString(numToString(m_options.initialValue, m_options.decimalPlaces));
+    m_input->setString(formatValue(m_options.initialValue, m_options.decimalPlaces));
     m_input->setCallback([this](const std::string& str) {
         Result<double> value = numFromString<double>(str.empty() ? "0" : str);
         if (!value) return;
@@ -71,7 +87,9 @@ bool NumberInput::init(InputCallback callback, Options options) {
 
 void NumberInput::setValue(double value) {
     m_value = value;
-    m_input->setString(numToString(value, m_options.decimalPlaces), true);
+    m_input->setString(formatValue(value, m_options.decimalPlaces));
+
+    if (m_callback) m_callback(value);
 }
 
 void NumberInput::setEnabled(bool enabled) {

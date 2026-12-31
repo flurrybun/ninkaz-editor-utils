@@ -21,14 +21,13 @@ protected:
     std::array<CCMenuItemToggler*, 12> m_togglers;
     std::array<CCMenuItemSpriteExtra*, 4> m_presetButtons;
 
-    static PasteStatePopup* s_instance;
-
     bool init() override;
     void onClose(CCObject* sender) override;
+    bool handleAction(int action, bool down, double timestamp) override;
 
     void addQuickPasteButton();
     CCMenu* createToggler(const char* name, Property property);
-    
+
     void onToggler(CCObject* sender);
     void onPreset(CCObject* sender);
     void setHighlightedPreset(Preset preset);

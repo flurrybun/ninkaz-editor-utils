@@ -29,15 +29,6 @@ class $modify(APSEditorUI, EditorUI) {
             return EditorUI::onPasteState(sender);
         }
 
-        if (auto popup = PasteStatePopup::get()) {
-            if (!sender) {
-                // used betteredit paste state keybind while popup is open
-                popup->onQuickPaste(nullptr);
-            }
-
-            return;
-        }
-
         if (m_pasteStateBtn->getOpacity() != 255) return;
 
         auto popup = PasteStatePopup::create();
@@ -47,12 +38,8 @@ class $modify(APSEditorUI, EditorUI) {
     };
 };
 
-PasteStatePopup* PasteStatePopup::s_instance = nullptr;
-
 bool PasteStatePopup::init() {
     if (!Popup::init(390.f, 280.f)) return false;
-
-    s_instance = this;
 
     setTitle("Paste State");
     m_closeBtn->removeFromParent();
@@ -157,10 +144,18 @@ bool PasteStatePopup::init() {
 }
 
 void PasteStatePopup::onClose(CCObject* sender) {
-    s_instance = nullptr;
     EditorUI::get()->updateButtons();
-
     Popup::onClose(sender);
+}
+
+bool PasteStatePopup::handleAction(int action, bool down, double timestamp) {
+    // paste state action
+    if (action == 20082 && down) {
+        onQuickPaste(nullptr);
+        return true;
+    }
+
+    return false;
 }
 
 void PasteStatePopup::addQuickPasteButton() {
@@ -440,8 +435,4 @@ void PasteStatePopup::replaceObjectIDs(CCArray* objects, int newID) {
     if (newObjects) {
         eui->selectObjects(newObjects, true);
     }
-}
-
-PasteStatePopup* PasteStatePopup::get() {
-    return s_instance;
 }
